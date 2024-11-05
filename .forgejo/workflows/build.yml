@@ -41,8 +41,8 @@ jobs:
     container:
       image: node:20-bookworm
       volumes:
-        - /data/build_outputs:/data/build_outputs
-        - /data/build_deps:/data/build_deps
+        - /data/build_outputs/:/data/build_outputs
+        - /data/build_deps/:/data/build_deps
     steps:
       - working-directory: /data/build_deps
         run: |
