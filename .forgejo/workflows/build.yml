@@ -39,11 +39,16 @@ jobs:
   clones:
     runs-on: docker
     container:
-      image: ubuntu
+      image: kroniak/ssh-client
       volumes:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
     steps:
+      - run: |
+          pwd
+          id
+          uname -a
+          echo $SHELL
       - working-directory: /data/build_deps
         shell: bash
         run: |
@@ -88,11 +93,6 @@ jobs:
             popd
           }
 
-          pwd
-          id
-          uname -a
-          which pushd
-          which ssh
           clone_update_repo synology spksrc master
           wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
 
