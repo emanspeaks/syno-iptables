@@ -39,7 +39,7 @@ jobs:
   clones:
     runs-on: docker
     container:
-      image: alpine
+      image: ubuntu
       volumes:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
