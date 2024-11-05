@@ -37,7 +37,12 @@ env:
 
 jobs:
   clones:
-    runs-on: self-hosted
+    runs-on: docker
+    container:
+      image: node:20-bookworm
+      volumes:
+        - /data/build_outputs:/data/build_outputs
+        - /data/build_deps:/data/build_deps
     steps:
       - working-directory: /data/build_deps
         run: |
@@ -52,7 +57,9 @@ jobs:
             touch deploykey
             chmod 0600 deploykey
             echo "${{ secrets.deploykey }}" > deploykey
-            export GIT_SSH_COMMAND="ssh -i $sshtmp -o StrictHostKeyChecking=accept-new -o CheckHostIP=no"
+            sshcmd=$(which ssh)
+            [ -x $sshcmd ] || (echo no ssh cmd && exit 1)
+            export GIT_SSH_COMMAND="$sshcmd -i $sshtmp -o StrictHostKeyChecking=accept-new -o CheckHostIP=no"
             popd
 
             mkdir -p $1/$2
@@ -93,7 +100,7 @@ jobs:
     runs-on: docker
     container:
       image: ghcr.io/synocommunity/spksrc
-      options: --platform=linux/amd64 -w
+      options: --platform=linux/amd64
       volumes:
         - /data/build_outputs/ipv6nat/ko:/work/ko
         - /data/build_outputs/ipv6nat/so:/work/so
