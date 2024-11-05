@@ -41,26 +41,30 @@ jobs:
     steps:
       - working-directory: /data/build_deps
         run: |
-          update_repo () {
-            [ -d $2 ] || git clone ${{ github.server_url }}/$1/$2
-            pushd $2 && git pull
+          clone_update_repo () {
+            mkdir -p $1/$2
+            pushd $1/$2
+            [ -d .git ] || git init
+            git remote add origin ${{ github.server_url }}/$1/$2 || git remote set-url origin ${{ github.server_url }}/$1/$2
+            git config --local http.${{ github.server_url }}/.extraheader "AUTHORIZATION: basic ***"
+            sed -i -e "s|AUTHORIZATION: basic ***|AUTHORIZATION: basic $(echo x-access-token:${{ github.token }} | base64)|" .git/config
+            git fetch --prune --no-recurse-submodules --progress origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+            git checkout $3
+            git config --local --unset http.${{ github.server_url }}/.extraheader
             popd
           }
 
           wget_untar () {
+            mkdir -p static
+            pushd static
             [ -x $2 ] || wget $3
             [ -d $1 ] || tar xvf $2
+            popd
           }
 
-          mkdir -p .git
-          git config --local http.${{ github.server_url }}/.extraheader "AUTHORIZATION: basic ***"
-          sed -i -e "s|AUTHORIZATION: basic ***|AUTHORIZATION: basic $(echo x-access-token:${{ github.token }} | base64)|" .git/config
-
-          update_repo synology spksrc
-
+          clone_update_repo synology spksrc master
           wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
 
-          rm -rf .git
       - working-directory: /data/build_outputs
         run: |
           mkdir -p ipv6nat/ko
@@ -76,8 +80,8 @@ jobs:
       volumes:
         - /data/build_outputs/ipv6nat/ko:/work/ko
         - /data/build_outputs/ipv6nat/so:/work/so
-        - /data/build_deps/spksrc:/spksrc
-        - /data/build_deps/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
+        - /data/build_deps/synology/spksrc:/spksrc
+        - /data/build_deps/static/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
     steps:
       - working-directory: /spksrc
         run: make setup
