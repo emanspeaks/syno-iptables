@@ -88,6 +88,11 @@ jobs:
             popd
           }
 
+          pwd
+          id
+          uname -a
+          which pushd
+          which ssh
           clone_update_repo synology spksrc master
           wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
 
