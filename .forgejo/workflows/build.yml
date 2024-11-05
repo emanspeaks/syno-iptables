@@ -41,24 +41,28 @@ jobs:
     steps:
       - working-directory: /data/build_deps
         run: |
+          printcmd () {
+            echo $@
+            $@
+          }
           clone_update_repo () {
             mkdir -p $1/$2
             pushd $1/$2
-            [ -d .git ] || git init
-            git remote add origin ${{ github.server_url }}/$1/$2 || git remote set-url origin ${{ github.server_url }}/$1/$2
-            git config --local http.${{ github.server_url }}/.extraheader "AUTHORIZATION: basic ***"
+            [ -d .git ] || printcmd git init
+            printcmd git remote add origin ${{ github.server_url }}/$1/$2 || printcmd git remote set-url origin ${{ github.server_url }}/$1/$2
+            printcmd git config --local http.${{ github.server_url }}/.extraheader "AUTHORIZATION: basic ***"
             sed -i -e "s|AUTHORIZATION: basic ***|AUTHORIZATION: basic $(echo x-access-token:${{ github.token }} | base64)|" .git/config
-            git fetch --prune --no-recurse-submodules --progress origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
-            git checkout $3
-            git config --local --unset http.${{ github.server_url }}/.extraheader
+            printcmd git fetch --prune --no-recurse-submodules --progress origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+            printcmd git checkout $3
+            printcmd git config --local --unset http.${{ github.server_url }}/.extraheader
             popd
           }
 
           wget_untar () {
             mkdir -p static
             pushd static
-            [ -x $2 ] || wget $3
-            [ -d $1 ] || tar xvf $2
+            [ -x $2 ] || printcmd wget $3
+            [ -d $1 ] || printcmd tar xvf $2
             popd
           }
 
