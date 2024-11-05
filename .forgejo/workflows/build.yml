@@ -59,7 +59,8 @@ jobs:
             chmod 0600 deploykey
             echo "${{ secrets.deploykey }}" > deploykey
             sshcmd=$(which ssh)
-            [ -x $sshcmd ] || (echo no ssh cmd && exit 1)
+            echo sshcmd=$sshcmd
+            [ -f $sshcmd ] || (echo "no ssh cmd"; exit 1)
             export GIT_SSH_COMMAND="$sshcmd -i $sshtmp -o StrictHostKeyChecking=accept-new -o CheckHostIP=no"
             popd
 
@@ -82,7 +83,7 @@ jobs:
           wget_untar () {
             mkdir -p static
             pushd static
-            [ -x $2 ] || printcmd wget $3
+            [ -f $2 ] || printcmd wget $3
             [ -d $1 ] || printcmd tar xvf $2
             popd
           }
