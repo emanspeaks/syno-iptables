@@ -67,6 +67,8 @@ jobs:
           mkdir -p ipv6nat/so
 
   build:
+    needs:
+      - clones
     runs-on: docker
     container:
       image: ghcr.io/synocommunity/spksrc
