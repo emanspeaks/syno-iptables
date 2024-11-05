@@ -37,7 +37,7 @@ env:
 
 jobs:
   clones:
-    runs-on: host
+    runs-on: self-hosted
     steps:
       - working-directory: /data/build_deps
         run: |
