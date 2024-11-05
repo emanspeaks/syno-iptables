@@ -39,7 +39,7 @@ jobs:
   clones:
     runs-on: docker
     container:
-      image: kroniak/ssh-client
+      image: alpine/git
       volumes:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
@@ -50,7 +50,6 @@ jobs:
           uname -a
           echo $SHELL
       - working-directory: /data/build_deps
-        shell: bash
         run: |
           printcmd () {
             echo "$@"
