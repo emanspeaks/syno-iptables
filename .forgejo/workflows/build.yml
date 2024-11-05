@@ -42,9 +42,10 @@ jobs:
       - working-directory: /data/build_deps
         run: |
           printcmd () {
-            echo $@
-            $@
+            echo "$@"
+            "$@"
           }
+
           clone_update_repo () {
             mkdir -p $1/$2
             pushd $1/$2
