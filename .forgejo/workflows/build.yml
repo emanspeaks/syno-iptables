@@ -52,7 +52,7 @@ jobs:
             touch deploykey
             chmod 0600 deploykey
             echo "${{ secrets.deploykey }}" > deploykey
-            GIT_SSH_COMMAND="ssh -i $sshtmp -o StrictHostKeyChecking=accept-new -o CheckHostIP=no"
+            export GIT_SSH_COMMAND="ssh -i $sshtmp -o StrictHostKeyChecking=accept-new -o CheckHostIP=no"
             popd
 
             mkdir -p $1/$2
