@@ -45,6 +45,7 @@ jobs:
         - /data/build_deps/:/data/build_deps
     steps:
       - working-directory: /data/build_deps
+        shell: bash
         run: |
           printcmd () {
             echo "$@"
