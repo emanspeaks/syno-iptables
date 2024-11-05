@@ -1,0 +1,119 @@
+on:
+  push:
+    branches:
+      - main
+
+env:
+  platform: denverton
+  dsmver: "7.2"
+  #iptables_ver: "1.8.10"
+  iptables_ver: "1.8.3"
+
+  syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
+  ARCH: x86_64
+  CROSS: x86_64-pc-linux-gnu
+  toolchain_path: /spksrc/toolchain/${{ env.syno_triple }}/work/${{ env.CROSS }}/bin"
+  CC: ${{ env.CROSS }}-gcc
+  LD: ${{ env.CROSS }}-ld
+  AS: ${{ env.CROSS }}-as
+  CXX: ${{ env.CROSS }}-g++
+  CROSS_COMPILE: ${{ env.toolchain_path }}/x86_64-pc-linux-gnu-
+  KSRC: /spksrc/kernel/${{ env.syno_triple }}/work/linux
+
+  CONFIG_NETFILTER_XT_CONNMARK: m
+  CONFIG_NETFILTER_XT_MATCH_COMMENT: m
+  CONFIG_NETFILTER_XT_MATCH_SOCKET: m
+  CONFIG_NETFILTER_XT_MATCH_STRING: m
+  CONFIG_NETFILTER_TPROXY: m
+  CONFIG_NETFILTER_XT_TARGET_TPROXY: m
+  CONFIG_NETFILTER_XT_MATCH_OWNER: m
+  CONFIG_IP6_NF_TARGET_MASQUERADE: m
+  CONFIG_IP6_NF_NAT: m
+  CONFIG_IP6_NF_RAW: m
+  CONFIG_NF_NAT_IPV6: m
+  CONFIG_NF_NAT_MASQUERADE_IPV6: m
+  CONFIG_TEXTSEARCH: m
+  CONFIG_TEXTSEARCH_BM: m
+
+jobs:
+  clones:
+    runs-on: host
+    steps:
+      - working-directory: /data/build_deps
+        run: |
+          update_repo () {
+            [ -d $2 ] || git clone ${{ github.server_url }}/$1/$2
+            pushd $2 && git pull
+            popd
+          }
+
+          wget_untar () {
+            [ -x $2 ] || wget $3
+            [ -d $1 ] || tar xvf $2
+          }
+
+          mkdir -p .git
+          git config --local http.${{ github.server_url }}/.extraheader "AUTHORIZATION: basic ***"
+          sed -i -e "s|AUTHORIZATION: basic ***|AUTHORIZATION: basic $(echo x-access-token:${{ github.token }} | base64)|" .git/config
+
+          update_repo synology spksrc
+
+          wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
+
+          rm -rf .git
+      - working-directory: /data/build_outputs
+        run: |
+          mkdir -p ipv6nat/ko
+          mkdir -p ipv6nat/so
+
+  build:
+    runs-on: docker
+    container:
+      image: ghcr.io/synocommunity/spksrc
+      options: --platform=linux/amd64 -w
+      volumes:
+        - /data/build_outputs/ipv6nat/ko:/work/ko
+        - /data/build_outputs/ipv6nat/so:/work/so
+        - /data/build_deps/spksrc:/spksrc
+        - /data/build_deps/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
+    steps:
+      - working-directory: /spksrc
+        run: make setup
+      - working-directory: /spksrc/kernel/${{ env.syno_triple }}/
+        run: make
+      - working-directory: /spksrc/toolchain/${{ env.syno_triple }}/
+        run: make
+      - run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
+      - working-directory: ${{ env.KSRC }}
+        run: |
+          export PATH="${PATH}:${toolchain_path}"
+          make prepare
+          make scripts
+          make modules_prepare
+      - working-directory: /spksrc/kernel/${{ env.syno_triple }}/work
+        run: |
+          export PATH="${PATH}:${toolchain_path}"
+          MODULE=net/netfilter
+          MODULE6=net/ipv6/netfilter
+          LIB=lib
+          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE clean
+          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE6 clean
+          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$LIB clean
+          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE modules -j 4
+          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE6 modules -j 4
+          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$LIB modules -j 4
+          rm -rf build
+          mkdir build
+          mkdir build/ipset
+          cp linux/$MODULE/*.ko build
+          cp linux/$MODULE/ipset/*.ko build/ipset
+          cp linux/$MODULE6/*.ko build
+          cp linux/$LIB/*.ko build
+          find build/ -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
+          cp -r build/* /work/ko
+
+      - working-directory: /work/iptables-${{ env.iptables_ver }}
+        run: |
+          ./configure --host=$CROSS --prefix="/spksrc/toolchain/${{ env.syno_triple }}/work/build" --disable-nftables
+          make && make install
+          cp -r extensions/*.so /work/so
