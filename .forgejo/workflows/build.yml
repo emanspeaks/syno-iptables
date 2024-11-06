@@ -47,12 +47,10 @@ jobs:
       - shell: bash
         run: |
           id
-          uname -a
-          ps -ef | grep $$ | grep -v grep
           cat /etc/hosts
           which busybox || echo
-          apt-cache search nslookup
-          apt install dnsutils
+          apt-cache search dig
+          apt-get install curl
           nslookup forgejo
       - working-directory: /data/build_deps
         shell: bash
