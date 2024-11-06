@@ -51,7 +51,7 @@ jobs:
           ps -ef | grep $$ | grep -v grep
           cat /etc/hosts
           which busybox || echo
-          apt-cache search dig
+          apt-cache search nslookup
           apt install dnsutils
           nslookup forgejo
       - working-directory: /data/build_deps
