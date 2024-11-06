@@ -48,7 +48,9 @@ jobs:
         run: |
           id
           uname -a
-          echo $0
+          ps -ef | grep $$ | grep -v grep
+          cat /etc/hosts
+          nslookup forgejo
       - working-directory: /data/build_deps
         shell: bash
         run: |
