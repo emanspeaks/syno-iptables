@@ -48,10 +48,9 @@ jobs:
         run: |
           id
           cat /etc/hosts
-          which busybox || echo
           apt-cache search dig
           apt-get install curl
-          nslookup forgejo
+          dig forgejo
       - working-directory: /data/build_deps
         shell: bash
         run: |
