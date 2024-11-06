@@ -39,7 +39,7 @@ jobs:
   clones:
     runs-on: docker
     container:
-      image: alpine/git
+      image: bitnami/git
       volumes:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
