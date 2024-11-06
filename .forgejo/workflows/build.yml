@@ -44,12 +44,13 @@ jobs:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
     steps:
-      - run: |
-          pwd
+      - shell: bash
+        run: |
           id
           uname -a
-          echo $SHELL
+          echo $0
       - working-directory: /data/build_deps
+        shell: bash
         run: |
           printcmd () {
             echo "$@"
