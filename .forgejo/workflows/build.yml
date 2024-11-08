@@ -37,54 +37,27 @@ env:
 
 jobs:
   clones:
-    runs-on: docker
+    runs-on: ubuntu-latest
     container:
-      image: bitnami/git
+      # image: bitnami/git
       volumes:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
     steps:
-      - shell: bash
-        run: |
-          id
-          cat /etc/hosts
-          apt-cache search dig
-          apt-get install curl
-          dig forgejo
+      - run: |
+          ln -s /data/build_outputs
+          ln -s /data/build_deps
+          mkdir -p build_deps/synology
+      - uses: actions/checkout@main
+        with:
+          repository: synology/spksrc
+          ref: master
+          path: build_deps/synology
       - working-directory: /data/build_deps
-        shell: bash
         run: |
           printcmd () {
             echo "$@"
             "$@"
-          }
-
-          clone_update_repo () {
-            sshtmp=$(mktemp -d)
-            pushd $sshtmp
-            touch deploykey
-            chmod 0600 deploykey
-            echo "${{ secrets.deploykey }}" > deploykey
-            sshcmd=$(which ssh)
-            echo sshcmd=$sshcmd
-            [ -f $sshcmd ] || (echo "no ssh cmd"; exit 1)
-            export GIT_SSH_COMMAND="$sshcmd -i $sshtmp -o StrictHostKeyChecking=accept-new -o CheckHostIP=no"
-            popd
-
-            mkdir -p $1/$2
-            pushd $1/$2
-            [ -d .git ] || printcmd git init
-            printcmd git remote add origin ${{ github.server_url }}/$1/$2 || printcmd git remote set-url origin ${{ github.server_url }}/$1/$2
-
-            #printcmd git config --local http.${{ github.server_url }}/.extraheader "AUTHORIZATION: basic ***"
-            #sed -i -e "s|AUTHORIZATION: basic \*\*\*|AUTHORIZATION: basic $(echo x-access-token:${{ github.token }} | base64)|" .git/config
-
-            printcmd git fetch --prune --no-recurse-submodules --progress origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
-            printcmd git checkout $3
-            #printcmd git config --local --unset http.${{ github.server_url }}/.extraheader
-            popd
-
-            rm -rf $sshtmp
           }
 
           wget_untar () {
@@ -95,9 +68,7 @@ jobs:
             popd
           }
 
-          clone_update_repo synology spksrc master
           wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
-
       - working-directory: /data/build_outputs
         run: |
           mkdir -p ipv6nat/ko
