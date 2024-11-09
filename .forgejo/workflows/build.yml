@@ -17,16 +17,16 @@ env:
   spksrc_org: synology  # update volumes below!!
   spksrc_branch: randy
 
-  syno_triple: syno-$platform-$dsmver
+  syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
-  toolchain_path: /spksrc/toolchain/$syno_triple/work/$CROSS/bin
-  CC: $CROSS-gcc
-  LD: $CROSS-ld
-  AS: $CROSS-as
-  CXX: $CROSS-g++
-  CROSS_COMPILE: $toolchain_path/x86_64-pc-linux-gnu-
-  KSRC: /spksrc/kernel/$syno_triple/work/linux
+  toolchain_path: /spksrc/toolchain/${{ env.syno_triple }}/work/${{ env.CROSS }}/bin
+  CC: ${{ env.CROSS }}-gcc
+  LD: ${{ env.CROSS }}-ld
+  AS: ${{ env.CROSS }}-as
+  CXX: ${{ env.CROSS }}-g++
+  CROSS_COMPILE: ${{ env.toolchain_path }}/x86_64-pc-linux-gnu-
+  KSRC: /spksrc/kernel/${{ env.syno_triple }}/work/linux
 
   CONFIG_NETFILTER_XT_CONNMARK: m
   CONFIG_NETFILTER_XT_MATCH_COMMENT: m
