@@ -39,7 +39,6 @@ jobs:
   clones:
     runs-on: ubuntu-latest
     container:
-      # image: bitnami/git
       volumes:
         - /data/build_outputs/:/data/build_outputs
         - /data/build_deps/:/data/build_deps
@@ -48,6 +47,7 @@ jobs:
           ln -s /data/build_outputs
           ln -s /data/build_deps
           mkdir -p build_deps/synology
+          cat ~/.ssh/known_hosts
       - uses: actions/checkout@main
         with:
           repository: synology/spksrc
