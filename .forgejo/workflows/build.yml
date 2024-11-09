@@ -7,14 +7,14 @@ env:
   platform: denverton
   dsmver: "7.2"
   #iptables_ver: "1.8.10"
-  iptables_ver: "1.8.3"
+  iptables_ver: "1.8.3"  # update volumes below!!
 
   # # production
-  # spksrc_org: synology
+  # spksrc_org: synology  # update volumes below!!
   # spksrc_branch: master
 
   # testing
-  spksrc_org: emanspeaks
+  spksrc_org: emanspeaks  # update volumes below!!
   spksrc_branch: randy
 
   syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
@@ -89,10 +89,10 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       # options: --platform=linux/amd64
       volumes:
-        - /runner_shared/build_deps/${{ env.spksrc_org }}/spksrc:/spksrc
+        - /runner_shared/build_deps/emanspeaks/spksrc:/spksrc  # check me!!
         - /runner_shared/build_outputs/ipv6nat/ko:/work/ko
         - /runner_shared/build_outputs/ipv6nat/so:/work/so
-        - /runner_shared/build_deps/static/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
+        - /runner_shared/build_deps/static/iptables-1.8.3:/work/iptables-1.8.3  # check me!!
     steps:
       - name: Make spksrc
         working-directory: /spksrc
