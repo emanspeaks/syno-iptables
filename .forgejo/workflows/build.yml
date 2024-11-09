@@ -20,13 +20,15 @@ env:
   syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
-  toolchain_path: /spksrc/toolchain/${{ env.syno_triple }}/work/${{ env.CROSS }}/bin
+  toolchain_base: /spksrc/toolchain/${{ env.syno_triple }}
+  kernel_base: /spksrc/kernel/${{ env.syno_triple }}
+  toolchain_path: ${{ env.toolchain_base }}/work/${{ env.CROSS }}/bin
   CC: ${{ env.CROSS }}-gcc
   LD: ${{ env.CROSS }}-ld
   AS: ${{ env.CROSS }}-as
   CXX: ${{ env.CROSS }}-g++
-  CROSS_COMPILE: ${{ env.toolchain_path }}/x86_64-pc-linux-gnu-
-  KSRC: /spksrc/kernel/${{ env.syno_triple }}/work/linux
+  CROSS_COMPILE: ${{ env.toolchain_path }}/${{ env.CROSS }}-
+  KSRC: ${{ env.kernel_base }}/work/linux
 
   CONFIG_NETFILTER_XT_CONNMARK: m
   CONFIG_NETFILTER_XT_MATCH_COMMENT: m
@@ -50,7 +52,7 @@ jobs:
       - run: |
           ln -sv /runner_shared/build_outputs
           ln -sv /runner_shared/build_deps
-          mkdir -pv build_deps/$spksrc_org
+          mkdir -pv build_deps/${spksrc_org}
           ls -al
           pwd
       - uses: actions/checkout@main
@@ -75,7 +77,7 @@ jobs:
             popd
           }
 
-          wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
+          wget_untar iptables-${iptables_ver} iptables-${iptables_ver}.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-${iptables_ver}.tar.bz2
       - working-directory: /runner_shared/build_outputs
         run: |
           mkdir -pv ipv6nat/ko
@@ -96,15 +98,15 @@ jobs:
     steps:
       - name: Make spksrc
         working-directory: /spksrc
-        run: pwd; ls -al; make setup
+        run: make setup
       - name: Make kernel dependencies
-        working-directory: /spksrc/kernel/${{ env.syno_triple }}/
+        working-directory: ${{ env.kernel_base }}
         run: make
       - name: Make toolchain
-        working-directory: /spksrc/toolchain/${{ env.syno_triple }}/
+        working-directory: ${{ env.toolchain_base }}
         run: make
       - name: Patch YYLTYPE in ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
-        run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
+        run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${KSRC}/scripts/dtc/dtc-parser.tab.c_shipped
       - name: Make Linux kernel
         working-directory: ${{ env.KSRC }}
         run: |
@@ -113,30 +115,31 @@ jobs:
           make scripts
           make modules_prepare
       - name: Make netfilter kernel modules
-        working-directory: /spksrc/kernel/${{ env.syno_triple }}/work
+        working-directory: ${{ env.kernel_base }}/work
         run: |
           export PATH="${PATH}:${toolchain_path}"
           MODULE=net/netfilter
           MODULE6=net/ipv6/netfilter
           LIB=lib
-          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE clean
-          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE6 clean
-          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$LIB clean
-          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE modules -j 4
-          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$MODULE6 modules -j 4
-          make ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE -C $KSRC M=$LIB modules -j 4
+          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} clean
+          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} clean
+          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} clean
+          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} modules -j 4
+          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules -j 4
+          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules -j 4
           rm -rf build
           mkdir build
           mkdir build/ipset
-          cp linux/$MODULE/*.ko build
-          cp linux/$MODULE/ipset/*.ko build/ipset
-          cp linux/$MODULE6/*.ko build
-          cp linux/$LIB/*.ko build
+          cp linux/${MODULE}/*.ko build
+          cp linux/${MODULE}/ipset/*.ko build/ipset
+          cp linux/${MODULE6}/*.ko build
+          cp linux/${LIB}/*.ko build
           find build/ -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
           cp -r build/* /work/ko
       - name: Make iptables
         working-directory: /work/iptables-${{ env.iptables_ver }}
         run: |
-          ./configure --host=$CROSS --prefix="/spksrc/toolchain/${{ env.syno_triple }}/work/build" --disable-nftables
+          export PATH="${PATH}:${toolchain_path}"
+          ./configure --host=${CROSS} --prefix=${toolchain_base}/work/build --disable-nftables
           make && make install
           cp -r extensions/*.so /work/so
