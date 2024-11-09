@@ -38,16 +38,11 @@ env:
 jobs:
   clones:
     runs-on: ubuntu-latest
-    container:
-      volumes:
-        - /data/build_outputs/:/data/build_outputs
-        - /data/build_deps/:/data/build_deps
     steps:
       - run: |
-          ln -s /data/build_outputs
-          ln -s /data/build_deps
+          ln -s /runner/build_outputs
+          ln -s /runner/build_deps
           mkdir -p build_deps/synology
-          cat ~/.ssh/known_hosts
       - uses: actions/checkout@main
         with:
           repository: synology/spksrc
@@ -55,7 +50,7 @@ jobs:
           path: build_deps/synology/spksrc
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
-      - working-directory: /data/build_deps
+      - working-directory: /runner/build_deps
         run: |
           printcmd () {
             echo "$@"
@@ -71,7 +66,7 @@ jobs:
           }
 
           wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
-      - working-directory: /data/build_outputs
+      - working-directory: /runner/build_outputs
         run: |
           mkdir -p ipv6nat/ko
           mkdir -p ipv6nat/so
@@ -82,13 +77,19 @@ jobs:
     runs-on: docker
     container:
       image: ghcr.io/synocommunity/spksrc
-      options: --platform=linux/amd64
+      # options: --platform=linux/amd64
       volumes:
         - /data/build_outputs/ipv6nat/ko:/work/ko
         - /data/build_outputs/ipv6nat/so:/work/so
         - /data/build_deps/synology/spksrc:/spksrc
         - /data/build_deps/static/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
     steps:
+      - run: |
+          ln -s /runner/build_deps/synology/spksrc /spksrc
+          mkdir -p /work/
+          ln -s /runner/build_outputs/ipv6nat/ko /work/ko
+          ln -s /runner/build_outputs/ipv6nat/so /work/so
+          ln -s /runner/build_deps/static/iptables-${{ env.iptables_ver }} /work/iptables-${{ env.iptables_ver }}
       - working-directory: /spksrc
         run: make setup
       - working-directory: /spksrc/kernel/${{ env.syno_triple }}/
