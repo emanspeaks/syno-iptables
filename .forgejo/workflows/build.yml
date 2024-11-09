@@ -9,6 +9,14 @@ env:
   #iptables_ver: "1.8.10"
   iptables_ver: "1.8.3"
 
+  # # production
+  # spksrc_org: synology
+  # spksrc_branch: master
+
+  # testing
+  spksrc_org: emanspeaks
+  spksrc_branch: randy
+
   syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
@@ -42,14 +50,14 @@ jobs:
       - run: |
           ln -sv /runner_shared/build_outputs
           ln -sv /runner_shared/build_deps
-          mkdir -pv build_deps/synology
+          mkdir -pv build_deps/$spksrc_org
           ls -al
           pwd
       - uses: actions/checkout@main
         with:
-          repository: synology/spksrc
-          ref: master
-          path: build_deps/synology/spksrc
+          repository: ${{ env.spksrc_org }}/spksrc
+          ref: ${{ env.spksrc_branch }}
+          path: build_deps/${{ env.spksrc_org }}/spksrc
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
       - working-directory: /runner_shared/build_deps
@@ -81,7 +89,7 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       # options: --platform=linux/amd64
       volumes:
-        - /runner_shared/build_deps/synology/spksrc:/spksrc
+        - /runner_shared/build_deps/${{ env.spksrc_org }}/spksrc:/spksrc
         - /runner_shared/build_outputs/ipv6nat/ko:/work/ko
         - /runner_shared/build_outputs/ipv6nat/so:/work/so
         - /runner_shared/build_deps/static/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
