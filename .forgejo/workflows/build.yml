@@ -80,11 +80,6 @@ jobs:
     container:
       image: ghcr.io/synocommunity/spksrc
       # options: --platform=linux/amd64
-      volumes:
-        - /data/build_outputs/ipv6nat/ko:/work/ko
-        - /data/build_outputs/ipv6nat/so:/work/so
-        - /data/build_deps/synology/spksrc:/spksrc
-        - /data/build_deps/static/iptables-${{ env.iptables_ver }}:/work/iptables-${{ env.iptables_ver }}
     steps:
       - run: |
           ln -s /runner/build_deps/synology/spksrc /spksrc
