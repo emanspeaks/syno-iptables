@@ -4,8 +4,6 @@ on:
       - main
 
 env:
-  iptables_ver: "1.8.3"  # update volumes below!!
-
   # # production
   # spksrc_org: thirdparty  # update volumes below!!
   # spksrc_branch: master
@@ -59,26 +57,32 @@ jobs:
           path: build_deps/${{ env.spksrc_org }}/spksrc
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
-      - working-directory: /runner_shared/build_deps
-        run: |
-          printcmd () {
-            echo "$@"
-            "$@"
-          }
-
-          wget_untar () {
-            mkdir -p static
-            pushd static
-            [ -f $2 ] || printcmd wget $3
-            [ -d $1 ] || printcmd tar xvf $2
-            popd
-          }
-
-          wget_untar iptables-${iptables_ver} iptables-${iptables_ver}.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-${iptables_ver}.tar.bz2
+      - uses: actions/checkout@main
+        with:
+          repository: thirdparty/iptables
+          ref: v1.8.3
+          path: build_deps/thirdparty/iptables
+          ssh-key: ${{ secrets.DEPLOYKEY }}
+          clean: false
+      - uses: actions/checkout@main
+        with:
+          repository: thirdparty/libmnl
+          ref: libmnl-1.0.5
+          path: build_deps/thirdparty/libmnl
+          ssh-key: ${{ secrets.DEPLOYKEY }}
+          clean: false
+      - uses: actions/checkout@main
+        with:
+          repository: thirdparty/ipset
+          ref: v7.22
+          path: build_deps/thirdparty/iptables
+          ssh-key: ${{ secrets.DEPLOYKEY }}
+          clean: false
       - working-directory: /runner_shared/build_outputs
         run: |
           mkdir -pv ipv6nat/ko
           mkdir -pv ipv6nat/so
+          mkdir -pv ipv6nat/ipset
 
   build:
     needs:
@@ -91,7 +95,10 @@ jobs:
         - /runner_shared/build_deps/synology/spksrc:/spksrc  # check me!!
         - /runner_shared/build_outputs/ipv6nat/ko:/work/ko
         - /runner_shared/build_outputs/ipv6nat/so:/work/so
-        - /runner_shared/build_deps/static/iptables-1.8.3:/work/iptables-1.8.3  # check me!!
+        - /runner_shared/build_outputs/ipv6nat/ipset:/work/ipset_out
+        - /runner_shared/build_deps/thirdparty/iptables:/work/iptables
+        - /runner_shared/build_deps/thirdparty/libmnl:/work/libmnl
+        - /runner_shared/build_deps/thirdparty/ipset:/work/ipset
     steps:
       - name: Make spksrc
         working-directory: /spksrc
@@ -132,11 +139,23 @@ jobs:
           cp linux/${MODULE6}/*.ko build
           cp linux/${LIB}/*.ko build
           find build/ -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
-          cp -r build/* /work/ko
+          cp -rv build/* /work/ko
       - name: Make iptables
-        working-directory: /work/iptables-${{ env.iptables_ver }}
+        working-directory: /work/iptables
         run: |
           export PATH="${PATH}:${toolchain_path}"
           ./configure --host=${CROSS} --prefix=${toolchain_base}/work/build --disable-nftables
           make && make install
-          cp -r extensions/*.so /work/so
+          cp -rv extensions/*.so /work/so
+      - name: Make libmnl
+        working-directory: /work/libmnl
+        run: |
+          export PATH="${PATH}:${toolchain_path}"
+          ./configure --host=${CROSS} --prefix=/work/ipset_out --disable-nftables
+          make && make install
+      - name: Make ipset
+        working-directory: /work/ipset
+        run: |
+          export PATH="${PATH}:${toolchain_path}"
+          ./configure --host=${CROSS} --prefix=/work/ipset_out --disable-nftables
+          make && make install
