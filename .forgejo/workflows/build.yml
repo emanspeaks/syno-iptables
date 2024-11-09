@@ -88,7 +88,7 @@ jobs:
           ln -s /runner_shared/build_outputs/ipv6nat/so /work/so
           ln -s /runner_shared/build_deps/static/iptables-${{ env.iptables_ver }} /work/iptables-${{ env.iptables_ver }}
       - working-directory: /spksrc
-        run: make setup
+        run: pwd; ls -al; make setup
       - working-directory: /spksrc/kernel/${{ env.syno_triple }}/
         run: make
       - working-directory: /spksrc/toolchain/${{ env.syno_triple }}/
