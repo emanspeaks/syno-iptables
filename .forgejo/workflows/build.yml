@@ -144,6 +144,7 @@ jobs:
         working-directory: /work/iptables
         run: |
           export PATH="${PATH}:${toolchain_path}"
+          ./autogen.sh
           ./configure --host=${CROSS} --prefix=${toolchain_base}/work/build --disable-nftables
           make && make install
           cp -rv extensions/*.so /work/so
@@ -151,11 +152,13 @@ jobs:
         working-directory: /work/libmnl
         run: |
           export PATH="${PATH}:${toolchain_path}"
+          ./autogen.sh
           ./configure --host=${CROSS} --prefix=/work/ipset_out --disable-nftables
           make && make install
       - name: Make ipset
         working-directory: /work/ipset
         run: |
           export PATH="${PATH}:${toolchain_path}"
+          ./autogen.sh
           ./configure --host=${CROSS} --prefix=/work/ipset_out --disable-nftables
           make && make install
