@@ -4,9 +4,6 @@ on:
       - main
 
 env:
-  platform: denverton
-  dsmver: "7.2"
-  #iptables_ver: "1.8.10"
   iptables_ver: "1.8.3"  # update volumes below!!
 
   # # production
@@ -17,7 +14,7 @@ env:
   spksrc_org: synology  # update volumes below!!
   spksrc_branch: randy
 
-  syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
+  syno_triple: syno-denverton-7.2
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
   toolchain_base: /spksrc/toolchain/${{ env.syno_triple }}
