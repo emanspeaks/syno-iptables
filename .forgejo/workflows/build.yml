@@ -81,28 +81,35 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       # options: --platform=linux/amd64
     steps:
-      - run: |
-          pwd
-          ls -al
+      - name: Link to spksrc repo
+        working-directory: /
+        run: ln -sv /runner_shared/build_deps/synology/spksrc
+      - name: Set up work directories
+        run: |
           mkdir -pv /work/
-          ln -sv /runner_shared/build_deps/synology/spksrc /spksrc
           ln -sv /runner_shared/build_outputs/ipv6nat/ko /work/ko
           ln -sv /runner_shared/build_outputs/ipv6nat/so /work/so
           ln -sv /runner_shared/build_deps/static/iptables-${{ env.iptables_ver }} /work/iptables-${{ env.iptables_ver }}
-      - working-directory: /spksrc
-        run: pwd; ls -al; make setup
-      - working-directory: /spksrc/kernel/${{ env.syno_triple }}/
+      - name: Make spksrc
+        working-directory: /spksrc
+        run: make setup
+      - name: Make kernel dependencies
+        working-directory: /spksrc/kernel/${{ env.syno_triple }}/
         run: make
-      - working-directory: /spksrc/toolchain/${{ env.syno_triple }}/
+      - name: Make toolchain
+        working-directory: /spksrc/toolchain/${{ env.syno_triple }}/
         run: make
-      - run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
-      - working-directory: ${{ env.KSRC }}
+      - name: Patch YYLTYPE in ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
+        run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
+      - name: Make Linux kernel
+        working-directory: ${{ env.KSRC }}
         run: |
           export PATH="${PATH}:${toolchain_path}"
           make prepare
           make scripts
           make modules_prepare
-      - working-directory: /spksrc/kernel/${{ env.syno_triple }}/work
+      - name: Make netfilter kernel modules
+        working-directory: /spksrc/kernel/${{ env.syno_triple }}/work
         run: |
           export PATH="${PATH}:${toolchain_path}"
           MODULE=net/netfilter
@@ -123,8 +130,8 @@ jobs:
           cp linux/$LIB/*.ko build
           find build/ -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
           cp -r build/* /work/ko
-
-      - working-directory: /work/iptables-${{ env.iptables_ver }}
+      - name: Make iptables
+        working-directory: /work/iptables-${{ env.iptables_ver }}
         run: |
           ./configure --host=$CROSS --prefix="/spksrc/toolchain/${{ env.syno_triple }}/work/build" --disable-nftables
           make && make install
