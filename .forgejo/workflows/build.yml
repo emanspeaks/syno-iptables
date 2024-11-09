@@ -96,7 +96,7 @@ jobs:
     steps:
       - name: Make spksrc
         working-directory: /spksrc
-        run: make setup
+        run: pwd; ls -al; make setup
       - name: Make kernel dependencies
         working-directory: /spksrc/kernel/${{ env.syno_triple }}/
         run: make
