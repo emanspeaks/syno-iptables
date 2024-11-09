@@ -81,12 +81,9 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       # options: --platform=linux/amd64
     steps:
-      - name: what is in /spksrc?
-        working-directory: /spksrc
-        run: pwd; ls -al
       - name: Link to spksrc repo
         working-directory: /
-        run: ln -sv /runner_shared/build_deps/synology/spksrc
+        run: rmdir /spksrc; ln -sv /runner_shared/build_deps/synology/spksrc
       - name: Set up work directories
         run: |
           mkdir -pv /work/
