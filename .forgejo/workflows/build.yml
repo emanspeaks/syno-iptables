@@ -75,7 +75,7 @@ jobs:
         with:
           repository: thirdparty/ipset
           ref: v7.22
-          path: build_deps/thirdparty/iptables
+          path: build_deps/thirdparty/ipset
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
       - working-directory: /runner_shared/build_outputs
