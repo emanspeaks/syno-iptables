@@ -40,8 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          ln -s /runner/build_outputs
-          ln -s /runner/build_deps
+          ln -s /runner_shared/build_outputs
+          ln -s /runner_shared/build_deps
           mkdir -p build_deps/synology
           ls -al
           pwd
@@ -52,7 +52,7 @@ jobs:
           path: build_deps/synology/spksrc
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
-      - working-directory: /runner/build_deps
+      - working-directory: /runner_shared/build_deps
         run: |
           printcmd () {
             echo "$@"
@@ -68,7 +68,7 @@ jobs:
           }
 
           wget_untar iptables-$iptables_ver iptables-$iptables_ver.tar.bz2 https://www.netfilter.org/pub/iptables/iptables-$iptables_ver.tar.bz2
-      - working-directory: /runner/build_outputs
+      - working-directory: /runner_shared/build_outputs
         run: |
           mkdir -p ipv6nat/ko
           mkdir -p ipv6nat/so
@@ -82,11 +82,11 @@ jobs:
       # options: --platform=linux/amd64
     steps:
       - run: |
-          ln -s /runner/build_deps/synology/spksrc /spksrc
           mkdir -p /work/
-          ln -s /runner/build_outputs/ipv6nat/ko /work/ko
-          ln -s /runner/build_outputs/ipv6nat/so /work/so
-          ln -s /runner/build_deps/static/iptables-${{ env.iptables_ver }} /work/iptables-${{ env.iptables_ver }}
+          ln -s /runner_shared/build_deps/synology/spksrc /spksrc
+          ln -s /runner_shared/build_outputs/ipv6nat/ko /work/ko
+          ln -s /runner_shared/build_outputs/ipv6nat/so /work/so
+          ln -s /runner_shared/build_deps/static/iptables-${{ env.iptables_ver }} /work/iptables-${{ env.iptables_ver }}
       - working-directory: /spksrc
         run: make setup
       - working-directory: /spksrc/kernel/${{ env.syno_triple }}/
