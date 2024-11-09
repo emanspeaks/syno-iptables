@@ -112,7 +112,7 @@ jobs:
       - name: Patch YYLTYPE in ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
         run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${KSRC}/scripts/dtc/dtc-parser.tab.c_shipped
       - name: Make Linux kernel
-        working-directory: ${{ env.KSRC }}
+        working-directory: ${{ env.kernel_base }}/work/linux  # KSRC
         run: |
           export PATH="${PATH}:${toolchain_path}"
           make prepare
