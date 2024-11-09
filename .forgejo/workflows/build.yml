@@ -54,7 +54,6 @@ jobs:
           ref: master
           path: build_deps/synology/spksrc
           ssh-key: ${{ secrets.DEPLOYKEY }}
-          ssh-strict: false
           clean: false
       - working-directory: /data/build_deps
         run: |
