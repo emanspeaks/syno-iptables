@@ -43,6 +43,8 @@ jobs:
           ln -s /runner/build_outputs
           ln -s /runner/build_deps
           mkdir -p build_deps/synology
+          ls -al
+          pwd
       - uses: actions/checkout@main
         with:
           repository: synology/spksrc
