@@ -53,6 +53,7 @@ jobs:
           repository: synology/spksrc
           ref: master
           path: build_deps/synology
+          ssh-key: ${{ secrets.DEPLOYKEY }}
       - working-directory: /data/build_deps
         run: |
           printcmd () {
