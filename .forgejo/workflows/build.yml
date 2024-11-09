@@ -82,6 +82,8 @@ jobs:
       # options: --platform=linux/amd64
     steps:
       - run: |
+          pwd
+          ls -al
           mkdir -pv /work/
           ln -sv /runner_shared/build_deps/synology/spksrc /spksrc
           ln -sv /runner_shared/build_outputs/ipv6nat/ko /work/ko
