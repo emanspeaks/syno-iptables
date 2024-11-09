@@ -20,7 +20,7 @@ env:
   syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
-  toolchain_path: /spksrc/toolchain/${{ env.syno_triple }}/work/${{ env.CROSS }}/bin"
+  toolchain_path: /spksrc/toolchain/${{ env.syno_triple }}/work/${{ env.CROSS }}/bin
   CC: ${{ env.CROSS }}-gcc
   LD: ${{ env.CROSS }}-ld
   AS: ${{ env.CROSS }}-as
