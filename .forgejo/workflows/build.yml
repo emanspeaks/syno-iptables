@@ -10,11 +10,11 @@ env:
   iptables_ver: "1.8.3"  # update volumes below!!
 
   # # production
-  # spksrc_org: synology  # update volumes below!!
+  # spksrc_org: thirdparty  # update volumes below!!
   # spksrc_branch: master
 
   # testing
-  spksrc_org: emanspeaks  # update volumes below!!
+  spksrc_org: synology  # update volumes below!!
   spksrc_branch: randy
 
   syno_triple: syno-${{ env.platform }}-${{ env.dsmver }}
@@ -89,7 +89,7 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       # options: --platform=linux/amd64
       volumes:
-        - /runner_shared/build_deps/emanspeaks/spksrc:/spksrc  # check me!!
+        - /runner_shared/build_deps/synology/spksrc:/spksrc  # check me!!
         - /runner_shared/build_outputs/ipv6nat/ko:/work/ko
         - /runner_shared/build_outputs/ipv6nat/so:/work/so
         - /runner_shared/build_deps/static/iptables-1.8.3:/work/iptables-1.8.3  # check me!!
