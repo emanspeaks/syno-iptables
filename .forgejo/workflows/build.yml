@@ -12,7 +12,7 @@ env:
 
   # testing
   spksrc_org: synology  # update volumes below!!
-  spksrc_branch: randy
+  spksrc_branch: master
 
   syno_triple: syno-denverton-7.2
   ARCH: x86_64
