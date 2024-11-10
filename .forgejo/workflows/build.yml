@@ -26,23 +26,24 @@ env:
   # CXX: ${{ env.CROSS }}-g++
   # CROSS_COMPILE: ${{ env.toolchain_path }}/${{ env.CROSS }}-
   KSRC: ${{ env.kernel_base }}/work/linux
-  INSTALL_MOD_PATH: /work/crowdsec/deploy
-  PKG_CONFIG_PATH: /work/crowdsec/deploy/usr/lib/pkgconfig
+  # INSTALL_MOD_PATH: /work/crowdsec/deploy
+  # PKG_CONFIG_PATH: /work/crowdsec/deploy/usr/lib/pkgconfig
 
-  CONFIG_NETFILTER_XT_CONNMARK: m
-  CONFIG_NETFILTER_XT_MATCH_COMMENT: m
-  CONFIG_NETFILTER_XT_MATCH_SOCKET: m
-  CONFIG_NETFILTER_XT_MATCH_STRING: m
-  CONFIG_NETFILTER_TPROXY: m
-  CONFIG_NETFILTER_XT_TARGET_TPROXY: m
-  CONFIG_NETFILTER_XT_MATCH_OWNER: m
-  CONFIG_IP6_NF_TARGET_MASQUERADE: m
-  CONFIG_IP6_NF_NAT: m
-  CONFIG_IP6_NF_RAW: m
-  CONFIG_NF_NAT_IPV6: m
-  CONFIG_NF_NAT_MASQUERADE_IPV6: m
-  CONFIG_TEXTSEARCH: m
-  CONFIG_TEXTSEARCH_BM: m
+  # CONFIG_NETFILTER_XT_CONNMARK: m
+  # CONFIG_NETFILTER_XT_MATCH_COMMENT: m
+  # CONFIG_NETFILTER_XT_MATCH_SOCKET: m
+  # CONFIG_NETFILTER_XT_MATCH_STRING: m
+  # CONFIG_NETFILTER_TPROXY: m
+  # CONFIG_NETFILTER_XT_TARGET_TPROXY: m
+  # CONFIG_NETFILTER_XT_MATCH_OWNER: m
+  # CONFIG_IP6_NF_TARGET_MASQUERADE: m
+  # CONFIG_IP6_NF_NAT: m
+  # CONFIG_IP6_NF_RAW: m
+  # CONFIG_NF_NAT_IPV6: m
+  # CONFIG_NF_NAT_MASQUERADE_IPV6: m
+  # CONFIG_TEXTSEARCH: m
+  # CONFIG_TEXTSEARCH_BM: m
+  GOFLAGS: -buildvcs=false
 
 jobs:
   pre-build:
@@ -74,24 +75,20 @@ jobs:
         - /runner_shared/build_outputs/synology/kernel:/work/synology/kernel
         - /runner_shared/build_outputs/synology/packages:/work/synology/packages
     steps:
-      - name: Make spksrc
+      - name: Prepare symlinks
         working-directory: /spksrc
         run: |
           [ -L packages ] || ln -s /work/synology/packages
-          make setup
+          [ -L ${kernel_base}/work ] || ln -s /work/synology/kernel ${kernel_base}/work
+      - name: Make spksrc
+        working-directory: /spksrc
+        run:  make setup
       - name: Make kernel dependencies
         working-directory: ${{ env.kernel_base }}
-        run: |
-          [ -L ${kernel_base}/work ] || ln -s /work/synology/kernel ${kernel_base}/work
-          make
+        run: make
       - name: Make crowdsec
         working-directory: /spksrc/spk/crowdsec
-        run: |
-          # export PATH="${PATH}:${toolchain_path}"
-          echo ${syno_arch}
-          make arch-${syno_arch}
+        run: make arch-${syno_arch}
       - name: Make crowdsec-firewall-bouncer
         working-directory: /spksrc/spk/crowdsec-firewall-bouncer
-        run: |
-          # export PATH="${PATH}:${toolchain_path}"
-          make arch-${syno_arch}
+        run: make arch-${syno_arch}
