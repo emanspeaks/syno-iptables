@@ -28,6 +28,7 @@ env:
   MODULE: net/netfilter
   MODULE6: net/ipv6/netfilter
   INSTALL_MOD_PATH: /work/deploy
+  PKG_CONFIG_PATH: /work/deploy/usr/lib/pkgconfig
 
   CONFIG_NETFILTER_XT_CONNMARK: m
   CONFIG_NETFILTER_XT_MATCH_COMMENT: m
@@ -90,6 +91,7 @@ jobs:
           #[ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB} ] || ln -s ../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
           #[ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE} ] || ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE}
           #[ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6} ] || ln -s ../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/extra ] || ln -s .. ipv6nat/deploy/lib/modules/$(uname -r)/extra
           [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../../../kernel/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
 
   build:
