@@ -45,7 +45,7 @@ env:
   CONFIG_TEXTSEARCH_BM: m
 
 jobs:
-  clones:
+  pre-build:
     runs-on: ubuntu-latest
     steps:
       - run: |
@@ -87,10 +87,10 @@ jobs:
           mkdir -pv ipv6nat/deploy/usr/lib/iptables
           mkdir -pv ipv6nat/deploy/lib/modules/work
           mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)/kernel/net/ipv6
-          ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
-          ln -s ../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE}
-          ln -s ../../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6}
-          ln -s ../../work/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB} ] || ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE} ] || ln -s ../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6} ] || ln -s ../../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../work/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
 
   build:
     needs:
