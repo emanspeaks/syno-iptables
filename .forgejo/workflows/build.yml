@@ -55,6 +55,7 @@ jobs:
           ln -sv /runner_shared/build_outputs
           ln -sv /runner_shared/build_deps
           mkdir -pv build_deps/${spksrc_org}
+          mkdir -pv build_deps/thirdparty
           ls -al
           pwd
       - uses: actions/checkout@main
@@ -85,6 +86,13 @@ jobs:
           path: build_deps/thirdparty/ipset
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
+      - uses: actions/checkout@main
+        with:
+          repository: thirdparty/gettext
+          ref: v0.22.5
+          path: build_deps/thirdparty/gettext
+          ssh-key: ${{ secrets.DEPLOYKEY }}
+          clean: false
       - working-directory: /runner_shared/build_outputs
         run: |
           mkdir -pv ipv6nat/kernel
@@ -104,6 +112,7 @@ jobs:
         - /runner_shared/build_deps/thirdparty/iptables:/work/iptables
         - /runner_shared/build_deps/thirdparty/libmnl:/work/libmnl
         - /runner_shared/build_deps/thirdparty/ipset:/work/ipset
+        - /runner_shared/build_deps/thirdparty/gettext:/work/gettext
         - /runner_shared/build_outputs/ipv6nat/deploy:/work/deploy
         - /runner_shared/build_outputs/ipv6nat/kernel:/work/kernel
     steps:
@@ -160,4 +169,11 @@ jobs:
           export PATH="${PATH}:${toolchain_path}"
           ./autogen.sh
           ./configure --host=${CROSS} --prefix=/work/deploy/usr --with-kbuild=${KSRC}
+          make && make install
+      - name: Make gettext
+        working-directory: /work/gettext
+        run: |
+          export PATH="${PATH}:${toolchain_path}"
+          ./autogen.sh
+          ./configure --host=${CROSS} --prefix=/work/deploy/usr/local --with-kbuild=${KSRC}
           make && make install
