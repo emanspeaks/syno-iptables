@@ -1,6 +1,7 @@
 #!/bin/bash
 DEPLOY=/docker/forgejo/runner/runner_shared/build_outputs/ipv6nat/deploy
 
+sudo chown -R root. $DEPLOY
 sudo cp $DEPLOY/lib/modules/*.ko /lib/modules/
 sudo cp -r $DEPLOY/lib/modules/{ipset,ipvs,raid6,syno,zstc} /lib/modules/
 sudo cp -r $DEPLOY/usr/include/* /usr/include/
