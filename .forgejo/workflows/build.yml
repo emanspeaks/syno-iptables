@@ -12,7 +12,7 @@ env:
 
   # testing
   spksrc_org: synology  # update volumes below!!
-  spksrc_branch: master
+  spksrc_branch: crowdsec
 
   syno_triple: syno-denverton-7.2
   ARCH: x86_64
@@ -29,8 +29,8 @@ env:
   LIB: lib
   MODULE: net/netfilter
   MODULE6: net/ipv6/netfilter
-  INSTALL_MOD_PATH: /work/deploy
-  PKG_CONFIG_PATH: /work/deploy/usr/lib/pkgconfig
+  INSTALL_MOD_PATH: /work/ipv6nat/deploy
+  PKG_CONFIG_PATH: /work/ipv6nat/deploy/usr/lib/pkgconfig
 
   CONFIG_NETFILTER_XT_CONNMARK: m
   CONFIG_NETFILTER_XT_MATCH_COMMENT: m
@@ -56,8 +56,6 @@ jobs:
           ln -sv /runner_shared/build_deps
           mkdir -pv build_deps/${spksrc_org}
           mkdir -pv build_deps/thirdparty
-          ls -al
-          pwd
       - uses: actions/checkout@main
         with:
           repository: ${{ env.spksrc_org }}/spksrc
@@ -86,20 +84,20 @@ jobs:
           path: build_deps/thirdparty/ipset
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
-      - uses: actions/checkout@main
-        with:
-          repository: thirdparty/gettext
-          ref: v0.22.5
-          path: build_deps/thirdparty/gettext
-          ssh-key: ${{ secrets.DEPLOYKEY }}
-          clean: false
+      # - uses: actions/checkout@main
+      #   with:
+      #     repository: thirdparty/gettext
+      #     ref: v0.22.5
+      #     path: build_deps/thirdparty/gettext
+      #     ssh-key: ${{ secrets.DEPLOYKEY }}
+      #     clean: false
       - working-directory: /runner_shared/build_outputs
         run: |
-          mkdir -pv ipv6nat/kernel
+          mkdir -pv synology/kernel
           mkdir -pv ipv6nat/deploy/usr/lib/iptables
           mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)
           [ -L ipv6nat/deploy/lib/modules/$(uname -r)/extra ] || ln -s .. ipv6nat/deploy/lib/modules/$(uname -r)/extra
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../../../kernel/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../../../../synology/kernel/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
 
   build:
     needs:
@@ -113,8 +111,8 @@ jobs:
         - /runner_shared/build_deps/thirdparty/libmnl:/work/libmnl
         - /runner_shared/build_deps/thirdparty/ipset:/work/ipset
         - /runner_shared/build_deps/thirdparty/gettext:/work/gettext
-        - /runner_shared/build_outputs/ipv6nat/deploy:/work/deploy
-        - /runner_shared/build_outputs/ipv6nat/kernel:/work/kernel
+        - /runner_shared/build_outputs/ipv6nat/deploy:/work/ipv6nat/deploy
+        - /runner_shared/build_outputs/synology/kernel:/work/synology/kernel
     steps:
       - name: Make spksrc
         working-directory: /spksrc
@@ -122,7 +120,7 @@ jobs:
       - name: Make kernel dependencies
         working-directory: ${{ env.kernel_base }}
         run: |
-          [ -L ${kernel_base}/work ] || ln -s /work/kernel ${kernel_base}/work
+          [ -L ${kernel_base}/work ] || ln -s /work/synology/kernel ${kernel_base}/work
           make
       - name: Make toolchain
         working-directory: ${{ env.toolchain_base }}
@@ -147,33 +145,33 @@ jobs:
           make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE}/ipset modules_install
           make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules_install
           make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules_install
-          find /work/deploy/lib/modules -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
+          find /work/ipv6nat/deploy/lib/modules -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
       - name: Make iptables
         working-directory: /work/iptables
         run: |
           export PATH="${PATH}:${toolchain_path}"
           ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr --disable-nftables
+          ./configure --host=${CROSS} --prefix=/work/ipv6nat/deploy/usr --disable-nftables
           make && make install
-          cp -rv extensions/*.so /work/deploy/usr/lib/iptables/
+          cp -rv extensions/*.so /work/ipv6nat/deploy/usr/lib/iptables/
       - name: Make libmnl
         working-directory: /work/libmnl
         run: |
           export PATH="${PATH}:${toolchain_path}"
           ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr
+          ./configure --host=${CROSS} --prefix=/work/ipv6nat/deploy/usr
           make && make install
       - name: Make ipset
         working-directory: /work/ipset
         run: |
           export PATH="${PATH}:${toolchain_path}"
           ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr --with-kbuild=${KSRC}
+          ./configure --host=${CROSS} --prefix=/work/ipv6nat/deploy/usr --with-kbuild=${KSRC}
           make && make install
-      - name: Make gettext
-        working-directory: /work/gettext
-        run: |
-          export PATH="${PATH}:${toolchain_path}"
-          ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr/local --with-kbuild=${KSRC}
-          make && make install
+      # - name: Make gettext
+      #   working-directory: /work/gettext
+      #   run: |
+      #     export PATH="${PATH}:${toolchain_path}"
+      #     ./autogen.sh
+      #     ./configure --host=${CROSS} --prefix=/work/ipv6nat/deploy/usr/local --with-kbuild=${KSRC}
+      #     make && make install
