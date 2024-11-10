@@ -84,17 +84,19 @@ jobs:
           clean: false
       - working-directory: /runner_shared/build_outputs
         run: |
+          mkdir -pv ipv6nat/kernel
           mkdir -pv ipv6nat/deploy/usr/lib/iptables
           mkdir -pv ipv6nat/deploy/lib/modules/work
+          mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)/build
           mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)/kernel/net/ipv6
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB} ] || ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE} ] || ln -s ../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE}
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6} ] || ln -s ../../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6}
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../work/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB} ] || ln -s ../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE} ] || ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6} ] || ln -s ../../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE6}
+          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../../../kernel/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
 
   build:
     needs:
-      - clones
+      - pre-build
     runs-on: docker
     container:
       image: ghcr.io/synocommunity/spksrc
@@ -105,13 +107,16 @@ jobs:
         - /runner_shared/build_deps/thirdparty/libmnl:/work/libmnl
         - /runner_shared/build_deps/thirdparty/ipset:/work/ipset
         - /runner_shared/build_outputs/ipv6nat/deploy:/work/deploy
+        - /runner_shared/build_outputs/ipv6nat/kernel:/work/kernel
     steps:
       - name: Make spksrc
         working-directory: /spksrc
         run: make setup
       - name: Make kernel dependencies
         working-directory: ${{ env.kernel_base }}
-        run: make
+        run: |
+          [ -L ${kernel_base}/work ] || ln -s /work/kernel ${kernel_base}/work
+          make
       - name: Make toolchain
         working-directory: ${{ env.toolchain_base }}
         run: make
@@ -128,6 +133,7 @@ jobs:
         working-directory: ${{ env.kernel_base }}/work
         run: |
           export PATH="${PATH}:${toolchain_path}"
+          echo ${INSTALL_MOD_PATH}
           #make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} clean
           #make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} clean
           #make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} clean
