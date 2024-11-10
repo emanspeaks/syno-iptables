@@ -57,7 +57,7 @@ jobs:
         run: make
       - name: Make crowdsec
         working-directory: /spksrc/spk/crowdsec
-        run: make arch-${syno_arch}
+        run: make arch-${syno_arch} || exit 1
       - name: Make crowdsec-firewall-bouncer
         working-directory: /spksrc/spk/crowdsec-firewall-bouncer
-        run: make arch-${syno_arch}
+        run: make arch-${syno_arch} || exit 1
