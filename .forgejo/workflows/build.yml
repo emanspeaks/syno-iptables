@@ -84,7 +84,7 @@ jobs:
           clean: false
       - working-directory: /runner_shared/build_outputs
         run: |
-          mkdir -pv ipv6nat/deploy/usr
+          mkdir -pv ipv6nat/deploy/usr/lib/iptables
           mkdir -pv ipv6nat/deploy/lib/modules/work
           mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)/kernel/net/ipv6
           ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
@@ -134,9 +134,9 @@ jobs:
           make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} modules -j 4
           make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules -j 4
           make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules -j 4
-          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} modules_install
-          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules_install
-          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules_install
+          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} modules_install
+          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules_install
+          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules_install
           #rm -rf build
           #mkdir build
           #mkdir build/ipset
