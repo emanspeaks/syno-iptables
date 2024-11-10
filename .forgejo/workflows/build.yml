@@ -14,11 +14,11 @@ env:
   spksrc_org: synology  # update volumes below!!
   spksrc_branch: crowdsec
 
-  syno_triple: syno-denverton-7.2
+  syno_arch: denverton-7.2
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
-  toolchain_base: /spksrc/toolchain/${{ env.syno_triple }}
-  kernel_base: /spksrc/kernel/${{ env.syno_triple }}
+  toolchain_base: /spksrc/toolchain/syno-${{ env.syno_arch }}
+  kernel_base: /spksrc/kernel/syno-${{ env.syno_arch }}
   toolchain_path: ${{ env.toolchain_base }}/work/${{ env.CROSS }}/bin
   CC: ${{ env.CROSS }}-gcc
   LD: ${{ env.CROSS }}-ld
@@ -107,12 +107,12 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       volumes:
         - /runner_shared/build_deps/synology/spksrc:/spksrc  # check me!!
+        - /runner_shared/build_outputs/synology/kernel:/work/synology/kernel
         - /runner_shared/build_deps/thirdparty/iptables:/work/iptables
         - /runner_shared/build_deps/thirdparty/libmnl:/work/libmnl
         - /runner_shared/build_deps/thirdparty/ipset:/work/ipset
         - /runner_shared/build_deps/thirdparty/gettext:/work/gettext
         - /runner_shared/build_outputs/ipv6nat/deploy:/work/ipv6nat/deploy
-        - /runner_shared/build_outputs/synology/kernel:/work/synology/kernel
     steps:
       - name: Make spksrc
         working-directory: /spksrc
