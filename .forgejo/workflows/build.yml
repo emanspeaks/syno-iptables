@@ -88,6 +88,7 @@ jobs:
         working-directory: /spksrc/spk/crowdsec
         run: |
           export PATH="${PATH}:${toolchain_path}"
+          echo ${syno_arch}
           make arch-${syno_arch}
       - name: Make crowdsec-firewall-bouncer
         working-directory: /spksrc/spk/crowdsec-firewall-bouncer
