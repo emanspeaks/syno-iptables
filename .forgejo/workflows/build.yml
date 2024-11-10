@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@main
         with:
           repository: thirdparty/ipset
-          ref: v7.22
+          ref: v6.38
           path: build_deps/thirdparty/ipset
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
