@@ -15,16 +15,16 @@ env:
   spksrc_branch: crowdsec
 
   syno_arch: denverton-7.2
-  ARCH: x86_64
-  CROSS: x86_64-pc-linux-gnu
+  # ARCH: x86_64
+  # CROSS: x86_64-pc-linux-gnu
   toolchain_base: /spksrc/toolchain/syno-${{ env.syno_arch }}
   kernel_base: /spksrc/kernel/syno-${{ env.syno_arch }}
-  toolchain_path: ${{ env.toolchain_base }}/work/${{ env.CROSS }}/bin
-  CC: ${{ env.CROSS }}-gcc
-  LD: ${{ env.CROSS }}-ld
-  AS: ${{ env.CROSS }}-as
-  CXX: ${{ env.CROSS }}-g++
-  CROSS_COMPILE: ${{ env.toolchain_path }}/${{ env.CROSS }}-
+  # toolchain_path: ${{ env.toolchain_base }}/work/${{ env.CROSS }}/bin
+  # CC: ${{ env.CROSS }}-gcc
+  # LD: ${{ env.CROSS }}-ld
+  # AS: ${{ env.CROSS }}-as
+  # CXX: ${{ env.CROSS }}-g++
+  # CROSS_COMPILE: ${{ env.toolchain_path }}/${{ env.CROSS }}-
   KSRC: ${{ env.kernel_base }}/work/linux
   INSTALL_MOD_PATH: /work/crowdsec/deploy
   PKG_CONFIG_PATH: /work/crowdsec/deploy/usr/lib/pkgconfig
@@ -87,11 +87,11 @@ jobs:
       - name: Make crowdsec
         working-directory: /spksrc/spk/crowdsec
         run: |
-          export PATH="${PATH}:${toolchain_path}"
+          # export PATH="${PATH}:${toolchain_path}"
           echo ${syno_arch}
           make arch-${syno_arch}
       - name: Make crowdsec-firewall-bouncer
         working-directory: /spksrc/spk/crowdsec-firewall-bouncer
         run: |
-          export PATH="${PATH}:${toolchain_path}"
+          # export PATH="${PATH}:${toolchain_path}"
           make arch-${syno_arch}
