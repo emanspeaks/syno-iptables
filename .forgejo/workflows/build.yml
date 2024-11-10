@@ -6,11 +6,6 @@ on:
       - .forgejo/workflows/**
 
 env:
-  # # production
-  # spksrc_org: thirdparty  # update volumes below!!
-  # spksrc_branch: master
-
-  # testing
   spksrc_org: synology  # update volumes below!!
   spksrc_branch: crowdsec
 
