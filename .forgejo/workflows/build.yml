@@ -15,35 +15,9 @@ env:
   spksrc_branch: crowdsec
 
   syno_arch: denverton-7.2
-  # ARCH: x86_64
-  # CROSS: x86_64-pc-linux-gnu
   toolchain_base: /spksrc/toolchain/syno-${{ env.syno_arch }}
   kernel_base: /spksrc/kernel/syno-${{ env.syno_arch }}
-  # toolchain_path: ${{ env.toolchain_base }}/work/${{ env.CROSS }}/bin
-  # CC: ${{ env.CROSS }}-gcc
-  # LD: ${{ env.CROSS }}-ld
-  # AS: ${{ env.CROSS }}-as
-  # CXX: ${{ env.CROSS }}-g++
-  # CROSS_COMPILE: ${{ env.toolchain_path }}/${{ env.CROSS }}-
   KSRC: ${{ env.kernel_base }}/work/linux
-  # INSTALL_MOD_PATH: /work/crowdsec/deploy
-  # PKG_CONFIG_PATH: /work/crowdsec/deploy/usr/lib/pkgconfig
-
-  # CONFIG_NETFILTER_XT_CONNMARK: m
-  # CONFIG_NETFILTER_XT_MATCH_COMMENT: m
-  # CONFIG_NETFILTER_XT_MATCH_SOCKET: m
-  # CONFIG_NETFILTER_XT_MATCH_STRING: m
-  # CONFIG_NETFILTER_TPROXY: m
-  # CONFIG_NETFILTER_XT_TARGET_TPROXY: m
-  # CONFIG_NETFILTER_XT_MATCH_OWNER: m
-  # CONFIG_IP6_NF_TARGET_MASQUERADE: m
-  # CONFIG_IP6_NF_NAT: m
-  # CONFIG_IP6_NF_RAW: m
-  # CONFIG_NF_NAT_IPV6: m
-  # CONFIG_NF_NAT_MASQUERADE_IPV6: m
-  # CONFIG_TEXTSEARCH: m
-  # CONFIG_TEXTSEARCH_BM: m
-  GOFLAGS: -buildvcs=false
 
 jobs:
   pre-build:
