@@ -87,7 +87,6 @@ jobs:
           mkdir -pv ipv6nat/kernel
           mkdir -pv ipv6nat/deploy/usr/lib/iptables
           mkdir -pv ipv6nat/deploy/lib/modules/work
-          mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)/build
           mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)/kernel/net/ipv6
           [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB} ] || ln -s ../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${LIB}
           [ -L ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE} ] || ln -s ../../.. ipv6nat/deploy/lib/modules/$(uname -r)/kernel/${MODULE}
