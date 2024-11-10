@@ -12,13 +12,13 @@ env:
 
   # testing
   spksrc_org: synology  # update volumes below!!
-  spksrc_branch: master
+  spksrc_branch: crowdsec
 
-  syno_triple: syno-denverton-7.2
+  syno_arch: denverton-7.2
   ARCH: x86_64
   CROSS: x86_64-pc-linux-gnu
-  toolchain_base: /spksrc/toolchain/${{ env.syno_triple }}
-  kernel_base: /spksrc/kernel/${{ env.syno_triple }}
+  toolchain_base: /spksrc/toolchain/syno-${{ env.syno_arch }}
+  kernel_base: /spksrc/kernel/syno-${{ env.syno_arch }}
   toolchain_path: ${{ env.toolchain_base }}/work/${{ env.CROSS }}/bin
   CC: ${{ env.CROSS }}-gcc
   LD: ${{ env.CROSS }}-ld
@@ -26,11 +26,8 @@ env:
   CXX: ${{ env.CROSS }}-g++
   CROSS_COMPILE: ${{ env.toolchain_path }}/${{ env.CROSS }}-
   KSRC: ${{ env.kernel_base }}/work/linux
-  LIB: lib
-  MODULE: net/netfilter
-  MODULE6: net/ipv6/netfilter
-  INSTALL_MOD_PATH: /work/deploy
-  PKG_CONFIG_PATH: /work/deploy/usr/lib/pkgconfig
+  INSTALL_MOD_PATH: /work/crowdsec/deploy
+  PKG_CONFIG_PATH: /work/crowdsec/deploy/usr/lib/pkgconfig
 
   CONFIG_NETFILTER_XT_CONNMARK: m
   CONFIG_NETFILTER_XT_MATCH_COMMENT: m
@@ -55,9 +52,6 @@ jobs:
           ln -sv /runner_shared/build_outputs
           ln -sv /runner_shared/build_deps
           mkdir -pv build_deps/${spksrc_org}
-          mkdir -pv build_deps/thirdparty
-          ls -al
-          pwd
       - uses: actions/checkout@main
         with:
           repository: ${{ env.spksrc_org }}/spksrc
@@ -65,41 +59,9 @@ jobs:
           path: build_deps/${{ env.spksrc_org }}/spksrc
           ssh-key: ${{ secrets.DEPLOYKEY }}
           clean: false
-      - uses: actions/checkout@main
-        with:
-          repository: thirdparty/iptables
-          ref: v1.8.3
-          path: build_deps/thirdparty/iptables
-          ssh-key: ${{ secrets.DEPLOYKEY }}
-          clean: false
-      - uses: actions/checkout@main
-        with:
-          repository: thirdparty/libmnl
-          ref: libmnl-1.0.5
-          path: build_deps/thirdparty/libmnl
-          ssh-key: ${{ secrets.DEPLOYKEY }}
-          clean: false
-      - uses: actions/checkout@main
-        with:
-          repository: thirdparty/ipset
-          ref: v6.38
-          path: build_deps/thirdparty/ipset
-          ssh-key: ${{ secrets.DEPLOYKEY }}
-          clean: false
-      - uses: actions/checkout@main
-        with:
-          repository: thirdparty/gettext
-          ref: v0.22.5
-          path: build_deps/thirdparty/gettext
-          ssh-key: ${{ secrets.DEPLOYKEY }}
-          clean: false
       - working-directory: /runner_shared/build_outputs
         run: |
-          mkdir -pv ipv6nat/kernel
-          mkdir -pv ipv6nat/deploy/usr/lib/iptables
-          mkdir -pv ipv6nat/deploy/lib/modules/$(uname -r)
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/extra ] || ln -s .. ipv6nat/deploy/lib/modules/$(uname -r)/extra
-          [ -L ipv6nat/deploy/lib/modules/$(uname -r)/build ] || ln -s ../../../../kernel/linux ipv6nat/deploy/lib/modules/$(uname -r)/build
+          mkdir -pv synology/{kernel,packages}
 
   build:
     needs:
@@ -109,71 +71,26 @@ jobs:
       image: ghcr.io/synocommunity/spksrc
       volumes:
         - /runner_shared/build_deps/synology/spksrc:/spksrc  # check me!!
-        - /runner_shared/build_deps/thirdparty/iptables:/work/iptables
-        - /runner_shared/build_deps/thirdparty/libmnl:/work/libmnl
-        - /runner_shared/build_deps/thirdparty/ipset:/work/ipset
-        - /runner_shared/build_deps/thirdparty/gettext:/work/gettext
-        - /runner_shared/build_outputs/ipv6nat/deploy:/work/deploy
-        - /runner_shared/build_outputs/ipv6nat/kernel:/work/kernel
+        - /runner_shared/build_outputs/synology/kernel:/work/synology/kernel
+        - /runner_shared/build_outputs/synology/packages:/work/synology/packages
     steps:
       - name: Make spksrc
         working-directory: /spksrc
-        run: make setup
+        run: |
+          [ -L packages ] || ln -s /work/synology/packages
+          make setup
       - name: Make kernel dependencies
         working-directory: ${{ env.kernel_base }}
         run: |
-          [ -L ${kernel_base}/work ] || ln -s /work/kernel ${kernel_base}/work
+          [ -L ${kernel_base}/work ] || ln -s /work/synology/kernel ${kernel_base}/work
           make
-      - name: Make toolchain
-        working-directory: ${{ env.toolchain_base }}
-        run: make
-      - name: Patch YYLTYPE in ${{ env.KSRC }}/scripts/dtc/dtc-parser.tab.c_shipped
-        run: sed -i 's/^YYLTYPE yylloc$/\/\/&/' ${KSRC}/scripts/dtc/dtc-parser.tab.c_shipped
-      - name: Make Linux kernel
-        working-directory: ${{ env.kernel_base }}/work/linux  # KSRC
+      - name: Make crowdsec
+        working-directory: /spksrc/spk/crowdsec
         run: |
           export PATH="${PATH}:${toolchain_path}"
-          make prepare
-          make scripts
-          make modules_prepare
-      - name: Make netfilter kernel modules
-        working-directory: ${{ env.kernel_base }}/work
+          make arch-${syno_arch}
+      - name: Make crowdsec-firewall-bouncer
+        working-directory: /spksrc/spk/crowdsec-firewall-bouncer
         run: |
           export PATH="${PATH}:${toolchain_path}"
-          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} modules -j 4
-          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules -j 4
-          make ARCH=${ARCH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules -j 4
-          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE} modules_install
-          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE}/ipset modules_install
-          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${MODULE6} modules_install
-          make INSTALL_MOD_PATH=${INSTALL_MOD_PATH} CROSS_COMPILE=${CROSS_COMPILE} -C ${KSRC} M=${LIB} modules_install
-          find /work/deploy/lib/modules -iname "*.ko" -exec ${CROSS_COMPILE}strip --strip-unneeded {} \;
-      - name: Make iptables
-        working-directory: /work/iptables
-        run: |
-          export PATH="${PATH}:${toolchain_path}"
-          ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr --disable-nftables
-          make && make install
-          cp -rv extensions/*.so /work/deploy/usr/lib/iptables/
-      - name: Make libmnl
-        working-directory: /work/libmnl
-        run: |
-          export PATH="${PATH}:${toolchain_path}"
-          ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr
-          make && make install
-      - name: Make ipset
-        working-directory: /work/ipset
-        run: |
-          export PATH="${PATH}:${toolchain_path}"
-          ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr --with-kbuild=${KSRC}
-          make && make install
-      - name: Make gettext
-        working-directory: /work/gettext
-        run: |
-          export PATH="${PATH}:${toolchain_path}"
-          ./autogen.sh
-          ./configure --host=${CROSS} --prefix=/work/deploy/usr/local --with-kbuild=${KSRC}
-          make && make install
+          make arch-${syno_arch}
