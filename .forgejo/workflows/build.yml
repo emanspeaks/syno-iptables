@@ -6,32 +6,19 @@ on:
       - .forgejo/workflows/**
 
 env:
-  spksrc_org: synology  # update volumes below!!
-  spksrc_branch: crowdsec
-
   syno_arch: denverton-7.2
-  toolchain_base: /spksrc/toolchain/syno-${{ env.syno_arch }}
-  kernel_base: /spksrc/kernel/syno-${{ env.syno_arch }}
-  KSRC: ${{ env.kernel_base }}/work/linux
 
 jobs:
   pre-build:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          ln -sv /runner_shared/build_outputs
-          ln -sv /runner_shared/build_deps
-          mkdir -pv build_deps/${spksrc_org}
       - uses: actions/checkout@main
         with:
-          repository: ${{ env.spksrc_org }}/spksrc
-          ref: ${{ env.spksrc_branch }}
-          path: build_deps/${{ env.spksrc_org }}/spksrc
+          repository: synology/spksrc
+          ref: crowdsec
           ssh-key: ${{ secrets.DEPLOYKEY }}
-          clean: false
       - working-directory: /runner_shared/build_outputs
-        run: |
-          mkdir -pv synology/{kernel,packages}
+        run: mkdir -pv synology/packages
 
   build:
     needs:
@@ -40,24 +27,15 @@ jobs:
     container:
       image: ghcr.io/synocommunity/spksrc
       volumes:
-        - /runner_shared/build_deps/synology/spksrc:/spksrc  # check me!!
-        - /runner_shared/build_outputs/synology/kernel:/work/synology/kernel
         - /runner_shared/build_outputs/synology/packages:/work/synology/packages
     steps:
       - name: Prepare symlinks
-        working-directory: /spksrc
-        run: |
-          [ -L packages ] || ln -s /work/synology/packages
-          [ -L ${kernel_base}/work ] || ln -s /work/synology/kernel ${kernel_base}/work
+        run: ln -s /work/synology/packages
       - name: Make spksrc
-        working-directory: /spksrc
         run:  make setup
-      - name: Make kernel dependencies
-        working-directory: ${{ env.kernel_base }}
-        run: make
       - name: Make crowdsec
-        working-directory: /spksrc/spk/crowdsec
-        run: make arch-${syno_arch} || exit 1
+        working-directory: spk/crowdsec
+        run: make arch-${syno_arch}
       - name: Make crowdsec-firewall-bouncer
-        working-directory: /spksrc/spk/crowdsec-firewall-bouncer
-        run: make arch-${syno_arch} || exit 1
+        working-directory: spk/crowdsec-firewall-bouncer
+        run: make arch-${syno_arch}
