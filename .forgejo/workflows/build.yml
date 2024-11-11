@@ -12,11 +12,6 @@ jobs:
   pre-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@main
-        with:
-          repository: synology/spksrc
-          ref: crowdsec
-          ssh-key: ${{ secrets.DEPLOYKEY }}
       - working-directory: /runner_shared/build_outputs
         run: mkdir -pv synology/packages
 
@@ -29,13 +24,19 @@ jobs:
       volumes:
         - /runner_shared/build_outputs/synology/packages:/work/synology/packages
     steps:
-      - name: Prepare symlinks
-        run: ln -s /work/synology/packages
-      - name: Make spksrc
-        run:  make setup
-      - name: Make crowdsec
-        working-directory: spk/crowdsec
-        run: make arch-${syno_arch}
-      - name: Make crowdsec-firewall-bouncer
-        working-directory: spk/crowdsec-firewall-bouncer
-        run: make arch-${syno_arch}
+      - run: pwd
+      # - uses: actions/checkout@main
+      #   with:
+      #     repository: synology/spksrc
+      #     ref: crowdsec
+      #     ssh-key: ${{ secrets.DEPLOYKEY }}
+      # - name: Prepare symlinks
+      #   run: ln -s /work/synology/packages
+      # - name: Make spksrc
+      #   run:  make setup
+      # - name: Make crowdsec
+      #   working-directory: spk/crowdsec
+      #   run: make arch-${syno_arch}
+      # - name: Make crowdsec-firewall-bouncer
+      #   working-directory: spk/crowdsec-firewall-bouncer
+      #   run: make arch-${syno_arch}
