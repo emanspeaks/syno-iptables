@@ -1,5 +1,10 @@
 #!/bin/bash
 
+set -o pipefail
+
+cd spksrc
+NLINES=${NLINES:-15}
+
 # Part of github build action
 #
 # build the packages depending on evaluated packages (see prepare.sh)
@@ -18,8 +23,6 @@
 # - Therefore ffmpeg5 and ffmpeg7 are built second if triggered by its
 #   own or a dependent (see prepare.sh).
 
-set -o pipefail
-
 echo "::group:: ---- initialize build"
 make setup-synocommunity
 sed -i -e "s|#PARALLEL_MAKE\s*=.*|PARALLEL_MAKE=max|" \
@@ -27,7 +30,7 @@ sed -i -e "s|#PARALLEL_MAKE\s*=.*|PARALLEL_MAKE=max|" \
     local.mk
 # Git >= 2.35.2 stops directory traversals when ownership changes from the current user (in response to CVE-2022-24765).
 # This prevents errors on nested repos that might have different file owner.
-git config --global --add safe.directory "/github/workspace"
+git config --global --add safe.directory "${GITHUB_WORKSPACE}"
 echo "::endgroup::"
 
 echo "===> TARGET: ${GH_ARCH}"
@@ -70,10 +73,10 @@ do
     if [ "${GH_ARCH%%-*}" != "noarch" ]; then
         if [ "${package}" == "${PACKAGE_TO_PUBLISH}" ]; then
             echo "$ make ${MAKE_ARGS}arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package}" >>build.log
-            make ${MAKE_ARGS}arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package} |& tee >(tail -15 >>build.log)
+            make ${MAKE_ARGS}arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package} |& tee >(tail -${NLINES} >>build.log)
         else
             echo "$ make arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package}" >>build.log
-            make arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package} |& tee >(tail -15 >>build.log)
+            make arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package} |& tee >(tail -${NLINES} >>build.log)
         fi
     else
         if [ "${GH_ARCH}" = "noarch" ]; then
@@ -83,11 +86,11 @@ do
         fi
         # noarch package must be first built then published
         echo "$ make TCVERSION=${TCVERSION} ARCH= -C ./spk/${package}" >>build.log
-        make TCVERSION=${TCVERSION} ARCH= -C ./spk/${package} |& tee >(tail -15 >>build.log)
+        make TCVERSION=${TCVERSION} ARCH= -C ./spk/${package} |& tee >(tail -${NLINES} >>build.log)
 
         if [ "${package}" == "${PACKAGE_TO_PUBLISH}" ]; then
             echo "$ make TCVERSION=${TCVERSION} ARCH= -C ./spk/${package} ${MAKE_ARGS%%-}" >>build.log
-            make TCVERSION=${TCVERSION} ARCH= -C ./spk/${package} ${MAKE_ARGS%%-} |& tee >(tail -15 >>build.log)
+            make TCVERSION=${TCVERSION} ARCH= -C ./spk/${package} ${MAKE_ARGS%%-} |& tee >(tail -${NLINES} >>build.log)
         fi
     fi
     result=$?
@@ -96,17 +99,17 @@ do
     if [ ${result} -eq 0 -a "$(ls -1 ./packages/$(sed -n -e '/^SPK_NAME/ s/.*= *//p' spk/${package}/Makefile)_*.spk 2> /dev/null)" ]; then
         echo "$(date --date=now +"%Y.%m.%d %H:%M:%S") - ${package}: (${GH_ARCH}) DONE"   >> ${BUILD_SUCCESS_FILE}
     # Ensure it's not a false-positive due to pre-check
-    elif tail -15 build.log | grep -viq 'spksrc.pre-check.mk'; then
+    elif tail -${NLINES} build.log | grep -viq 'spksrc.pre-check.mk'; then
         cat build.log >> ${BUILD_ERROR_LOGFILE}
         echo "$(date --date=now +"%Y.%m.%d %H:%M:%S") - ${package}: (${GH_ARCH}) FAILED" >> ${BUILD_ERROR_FILE}
     fi
 
     if [ "$(echo ${PACKAGES_TO_KEEP} | grep -ow ${package})" = "" ]; then
         # free disk space (but not for packages to keep)
-        make -C ./spk/${package} clean |& tee >(tail -15 >>build.log)
+        make -C ./spk/${package} clean |& tee >(tail -${NLINES} >>build.log)
     else
         # free disk space by removing source and staging directories (for packages to keep)
-        make arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package} clean-source |& tee >(tail -15 >>build.log)
+        make arch-${GH_ARCH%%-*}-${GH_ARCH##*-} -C ./spk/${package} clean-source |& tee >(tail -${NLINES} >>build.log)
     fi
 
     echo "::endgroup::"

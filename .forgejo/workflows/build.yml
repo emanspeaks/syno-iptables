@@ -7,6 +7,7 @@ on:
 
 env:
   syno_arch: denverton-7.2
+  NLINES: 50
 
 jobs:
   build:
@@ -16,19 +17,36 @@ jobs:
       volumes:
         - /runner_shared/build_outputs:/build_outputs
     steps:
+      - name: Checkout this repository
+        uses: actions/checkout@main
 
-
-      - name: Checkout repository
+      - name: Checkout spksrc repository
         uses: actions/checkout@main
         with:
           repository: synology/spksrc
           ref: crowdsec
           ssh-key: ${{ secrets.DEPLOYKEY }}
+          path: spksrc
+
+      - name: Cache toolchains
+        uses: actions/cache@main
+        # Do not cache qoriq toolchain. It must be built every time to install custom rust toolchain
+        if: ${{ contains(env.syno_arch,'qoriq') == false }}
+        with:
+          path: spksrc/toolchain/*/work
+          key: toolchain-${{ env.syno_arch }}-v3-${{ hashFiles(format('toolchain/syno-{0}/digests',env.syno_arch)) }}
+
+      - name: Use cache of downloaded files
+        uses: actions/cache@main
+        with:
+          path: spksrc/distrib
+          key: crowdsec-distrib
 
       - name: Prepare packages symlink
+        working-directory: spksrc
         run: |
-          mkdir -pv /build_outputs/synology/packages
-          ln -s /build_outputs/synology/packages
+          mkdir -pv /build_outputs/crowdsec/packages
+          ln -s /build_outputs/crowdsec/packages
 
       - name: Build Package (based on changed files)
         # We don't want to stop the build on errors.
@@ -36,15 +54,15 @@ jobs:
         continue-on-error: true
         uses: docker://ghcr.io/synocommunity/spksrc:latest
         with:
-          entrypoint: ./.github/actions/build.sh
+          entrypoint: ./build.sh
         env:
           GH_ARCH: ${{ env.syno_arch }}
           ARCH_PACKAGES: crowdsec crowdsec-firewall-bouncer
           # NOARCH_PACKAGES:
-          BUILD_ERROR_FILE: packages/build_errors.txt
-          BUILD_ERROR_LOGFILE: packages/build_log_errors.txt
-          BUILD_UNSUPPORTED_FILE: packages/build_unsupported.txt
-          BUILD_SUCCESS_FILE: packages/build_success.txt
+          BUILD_ERROR_FILE: spksrc/packages/build_errors.txt
+          BUILD_ERROR_LOGFILE: spksrc/packages/build_log_errors.txt
+          BUILD_UNSUPPORTED_FILE: spksrc/packages/build_unsupported.txt
+          BUILD_SUCCESS_FILE: spksrc/packages/build_success.txt
 
       - name: Build Status
         id: build_status
@@ -52,9 +70,9 @@ jobs:
         # Here we fail on build errors found in the build error file.
         uses: docker://ghcr.io/synocommunity/spksrc:latest
         with:
-          entrypoint: ./.github/actions/build_status.sh
+          entrypoint: ./build_status.sh
         env:
-          BUILD_ERROR_FILE: packages/build_errors.txt
-          BUILD_ERROR_LOGFILE: packages/build_log_errors.txt
-          BUILD_UNSUPPORTED_FILE: packages/build_unsupported.txt
-          BUILD_SUCCESS_FILE: packages/build_success.txt
+          BUILD_ERROR_FILE: spksrc/packages/build_errors.txt
+          BUILD_ERROR_LOGFILE: spksrc/packages/build_log_errors.txt
+          BUILD_UNSUPPORTED_FILE: spksrc/packages/build_unsupported.txt
+          BUILD_SUCCESS_FILE: spksrc/packages/build_success.txt

@@ -18,6 +18,9 @@
 # BUILD_ERROR_LOGFILE       defines the name of the file with last 15 lines of build output for failed packages
 #
 
+cd spksrc
+NLINES=${NLINES:-15}
+
 echo ""
 echo "BUILD STATUS"
 echo ""
@@ -58,7 +61,7 @@ if [ -f "${BUILD_ERROR_FILE}" ]; then
         echo ""
         echo "See log file of the build job to analyze the error(s)."
         echo
-        echo "Last 15 lines of the build log:"
+        echo "Last ${NLINES} lines of the build log:"
         echo
         cat "${BUILD_ERROR_LOGFILE}"
         echo ""
