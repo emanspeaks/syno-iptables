@@ -43,7 +43,7 @@ jobs:
           key: crowdsec-distrib
 
       - name: Prepare packages symlink
-        working-directory: spksrc
+        working-directory: ${{ github.workspace }}/spksrc
         run: |
           mkdir -pv /build_outputs/crowdsec/packages
           ln -s /build_outputs/crowdsec/packages
@@ -59,10 +59,10 @@ jobs:
           GH_ARCH: ${{ env.syno_arch }}
           ARCH_PACKAGES: crowdsec crowdsec-firewall-bouncer
           # NOARCH_PACKAGES:
-          BUILD_ERROR_FILE: spksrc/packages/build_errors.txt
-          BUILD_ERROR_LOGFILE: spksrc/packages/build_log_errors.txt
-          BUILD_UNSUPPORTED_FILE: spksrc/packages/build_unsupported.txt
-          BUILD_SUCCESS_FILE: spksrc/packages/build_success.txt
+          BUILD_ERROR_FILE: /build_outputs/crowdsec/packages/build_errors.txt
+          BUILD_ERROR_LOGFILE: /build_outputs/crowdsec/packages/build_log_errors.txt
+          BUILD_UNSUPPORTED_FILE: /build_outputs/crowdsec/packages/build_unsupported.txt
+          BUILD_SUCCESS_FILE: /build_outputs/crowdsec/packages/build_success.txt
 
       - name: Build Status
         id: build_status
@@ -72,7 +72,7 @@ jobs:
         with:
           entrypoint: ./build_status.sh
         env:
-          BUILD_ERROR_FILE: spksrc/packages/build_errors.txt
-          BUILD_ERROR_LOGFILE: spksrc/packages/build_log_errors.txt
-          BUILD_UNSUPPORTED_FILE: spksrc/packages/build_unsupported.txt
-          BUILD_SUCCESS_FILE: spksrc/packages/build_success.txt
+          BUILD_ERROR_FILE: /build_outputs/crowdsec/packages/build_errors.txt
+          BUILD_ERROR_LOGFILE: /build_outputs/crowdsec/packages/build_log_errors.txt
+          BUILD_UNSUPPORTED_FILE: /build_outputs/crowdsec/packages/build_unsupported.txt
+          BUILD_SUCCESS_FILE: /build_outputs/crowdsec/packages/build_success.txt
