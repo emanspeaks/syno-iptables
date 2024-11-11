@@ -9,34 +9,37 @@ env:
   syno_arch: denverton-7.2
 
 jobs:
-  pre-build:
-    runs-on: ubuntu-latest
-    steps:
-      - working-directory: /runner_shared/build_outputs
-        run: mkdir -pv synology/packages
-
   build:
-    needs:
-      - pre-build
     runs-on: docker
     container:
       image: ghcr.io/synocommunity/spksrc
       volumes:
-        - /runner_shared/build_outputs/synology/packages:/work/synology/packages
+        - /runner_shared/build_outputs:/build_outputs
     steps:
-      - run: pwd
-      # - uses: actions/checkout@main
-      #   with:
-      #     repository: synology/spksrc
-      #     ref: crowdsec
-      #     ssh-key: ${{ secrets.DEPLOYKEY }}
-      # - name: Prepare symlinks
-      #   run: ln -s /work/synology/packages
-      # - name: Make spksrc
-      #   run:  make setup
-      # - name: Make crowdsec
-      #   working-directory: spk/crowdsec
-      #   run: make arch-${syno_arch}
-      # - name: Make crowdsec-firewall-bouncer
-      #   working-directory: spk/crowdsec-firewall-bouncer
-      #   run: make arch-${syno_arch}
+      - name: Prepare spksrc symlink
+        run: ln -s /spksrc
+
+      - uses: actions/checkout@main
+        with:
+          repository: synology/spksrc
+          ref: crowdsec
+          ssh-key: ${{ secrets.DEPLOYKEY }}
+          path: spksrc
+
+      - name: Prepare packages symlink
+        working-directory: /spksrc
+        run: |
+          mkdir -pv /build_outputs/synology/packages
+          ln -s /build_outputs/synology/packages
+
+      - name: Make spksrc
+        working-directory: /spksrc
+        run:  make setup
+
+      - name: Make crowdsec
+        working-directory: /spksrc/spk/crowdsec
+        run: make arch-${syno_arch}
+
+      - name: Make crowdsec-firewall-bouncer
+        working-directory: /spksrc/spk/crowdsec-firewall-bouncer
+        run: make arch-${syno_arch}
