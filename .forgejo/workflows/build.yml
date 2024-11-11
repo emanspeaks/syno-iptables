@@ -34,7 +34,7 @@ jobs:
         if: ${{ contains(env.syno_arch,'qoriq') == false }}
         with:
           path: spksrc/toolchain/*/work
-          key: toolchain-${{ env.syno_arch }}-v3-${{ hashFiles(format('toolchain/syno-{0}/digests',env.syno_arch)) }}
+          key: toolchain-${{ env.syno_arch }}-v3-${{ hashFiles(format('spksrc/toolchain/syno-{0}/digests',env.syno_arch)) }}
 
       - name: Use cache of downloaded files
         uses: actions/cache@main
@@ -46,7 +46,7 @@ jobs:
         working-directory: ${{ github.workspace }}/spksrc
         run: |
           mkdir -pv /build_outputs/crowdsec/packages
-          ln -s /build_outputs/crowdsec/packages
+          ln -sv /build_outputs/crowdsec/packages
 
       - name: Build Package (based on changed files)
         # We don't want to stop the build on errors.
