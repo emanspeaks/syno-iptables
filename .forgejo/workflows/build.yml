@@ -46,6 +46,7 @@ jobs:
         working-directory: ${{ github.workspace }}/spksrc
         run: |
           mkdir -pv /build_outputs/crowdsec/packages
+          rm -f /build_outputs/crowdsec/packages/*.txt
           ln -sv /build_outputs/crowdsec/packages
 
       - name: Build Package (based on changed files)
