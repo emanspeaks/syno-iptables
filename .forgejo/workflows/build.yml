@@ -45,9 +45,9 @@ jobs:
       # https://markphelps.me/posts/speed-up-your-go-builds-with-actions-cache/
       - name: Get values for Go cache paths
         id: go-cache-paths
-        run: |
-          echo "::set-output name=go-build::$(go env GOCACHE)"
-          echo "::set-output name=go-mod::$(go env GOMODCACHE)"
+        uses: docker://ghcr.io/synocommunity/spksrc:latest
+        with:
+            entrypoint: ./go_cache.sh
 
       - name: Go Build Cache
         uses: actions/cache@main
