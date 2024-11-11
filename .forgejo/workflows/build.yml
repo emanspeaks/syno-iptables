@@ -66,6 +66,7 @@ jobs:
         run: |
           mkdir -pv /build_outputs/crowdsec/packages
           rm -f /build_outputs/crowdsec/packages/*.txt
+          rm -f /build_outputs/crowdsec/packages/crowdsec*.spk
           ln -sv /build_outputs/crowdsec/packages
 
       - name: Build Package (based on changed files)
