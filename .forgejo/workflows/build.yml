@@ -78,7 +78,7 @@ jobs:
           entrypoint: ./build.sh
         env:
           GH_ARCH: ${{ env.syno_arch }}
-          ARCH_PACKAGES: crowdsec crowdsec-firewall-bouncer
+          ARCH_PACKAGES: crowdsec-firewall-bouncer
           # NOARCH_PACKAGES:
           BUILD_ERROR_FILE: /build_outputs/crowdsec/packages/build_errors.txt
           BUILD_ERROR_LOGFILE: /build_outputs/crowdsec/packages/build_log_errors.txt
